@@ -29,4 +29,20 @@ sudo python3 /tmp/cutover-vm.py --apply
 
 工具備份原資料、環境與 Caddy，核對票根列雜湊，再複製 LIFF 設定及切換 upstream。切換後須安裝 `deploy/bot08-startup.sh` 為 VM startup metadata，防止重開機又執行舊 Bot 07 provisioning。原 startup script 備份留在忽略的 `build/`，不提交雲端環境或私人 DB。
 
+本次已執行 metadata 更新及 startup script：
+
+```sh
+gcloud compute instances add-metadata movie-bot-03 \
+  --zone=us-west1-b --project=free-9000 \
+  --account=zonawang0804@gmail.com \
+  --metadata-from-file=startup-script=deploy/bot08-startup.sh \
+  --metadata=bot08-release=6f73916
+gcloud compute ssh movie-bot-03 \
+  --zone=us-west1-b --project=free-9000 \
+  --account=zonawang0804@gmail.com --tunnel-through-iap \
+  --command='sudo google_metadata_script_runner startup'
+```
+
+Script exit0，未重新啟動整台 VM。metadata runner 自身的 Cloud Logging 匯出因既有 VM 身分權限被拒，限制與驗證結果見 [實測報告](11-verification-report.md)。
+
 回復使用切換 receipt：`sudo python3 /tmp/cutover-vm.py --rollback /opt/movie-agent-platform/backups/cutover-TIMESTAMP/receipt.json`。它會先保存新服務接受的票根，再回復舊路由；另需還原 VM startup metadata。未實演的回復步驟不能標成已驗證。

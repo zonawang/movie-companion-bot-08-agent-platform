@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-12-05T15:50:24.678Z",
+  "origin": "https://movie-bot-03.136-67-154-252.sslip.io",
+  "overall": "PASS",
+  "checks": [
+    {
+      "path": "/health",
+      "http_status": 200,
+      "expected": 200,
+      "status": "PASS",
+      "result": {
+        "status": "ok",
+        "app": "movie-companion-bot"
+      }
+    },
+    {
+      "path": "/api/config",
+      "http_status": 200,
+      "expected": 200,
+      "status": "PASS",
+      "result": {
+        "liffId": "2012222034-AVyO2nk3",
+        "lineLoginReady": true,
+        "liffUrl": "https://miniapp.line.me/2012222034-AVyO2nk3"
+      }
+    },
+    {
+      "path": "/tickets/",
+      "http_status": 200,
+      "expected": 200,
+      "status": "PASS"
+    },
+    {
+      "path": "/api/tickets",
+      "http_status": 401,
+      "expected": 401,
+      "status": "PASS"
+    },
+    {
+      "path": "/webhook",
+      "http_status": 401,
+      "expected": 401,
+      "status": "PASS"
+    },
+    {
+      "path": "/privacy",
+      "http_status": 302,
+      "expected": 302,
+      "status": "PASS",
+      "redirect": "https://github.com/zonawang/movie-companion-bot-08-agent-platform/blob/main/docs/privacy.md"
+    }
+  ]
+}

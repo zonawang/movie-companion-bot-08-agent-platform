@@ -9,4 +9,4 @@
 | [trace-overview.png](trace-overview.png) | 真實 ADK model／tool spans 清單 |
 | [trace-timeline.png](trace-timeline.png) | 同一查詢的兩次模型與電影搜尋工具時間軸 |
 
-待補：最終正式 LINE 聊天成果、手機 Rich Menu／Flex 橫向卡片、Published MINI App 登入與私人票匣。尚未擷取的畫面不以合成 mockup 代替。更新後的驗證層級見 [驗證報告](../docs/presentation/11-verification-report.md)。
+待補：最終正式LINE聊天成果截圖、手機Rich Menu／Flex橫向卡片、Published MINI App登入與私人票匣。使用者已確認正常電影回覆，也已有對應Runtime成功紀錄；桌面LINE為共用操作環境，未安全取得該次聊天截圖，因此只把畫面列為待補，沒有以mockup替代。驗證層級見 [驗證報告](../docs/presentation/11-verification-report.md)。

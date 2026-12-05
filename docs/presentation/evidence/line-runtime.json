@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-05T15:58:32.236Z",
+  "http_status": 200,
+  "scope": "Production runtime metadata only; message bodies and user IDs omitted.",
+  "user_confirmed_normal_line_reply": true,
+  "entries": [
+    {
+      "timestamp": "2026-12-05T15:57:19.192633Z",
+      "severity": "INFO",
+      "request_id": "01M93ERRA0X58NVGWYR8WARQNM",
+      "duration_ms": 5543,
+      "tool_names": [
+        "search_movies"
+      ],
+      "session_policy": "managed",
+      "status": "ok",
+      "trace": "projects/free-9000/traces/50cb6ab7cfd23ebfd0d0fc9fb77b7d50"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const project=process.env.DEPLOY_PROJECT,account=process.env.DEPLOY_ACCOUNT;
+if(!project || !account)throw new Error('Explicit account/project required');
+const token=execFileSync('gcloud',['auth','print-access-token',`--account=${account}`,`--project=${project}`],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+const r=await fetch('https://logging.googleapis.com/v2/entries:list',{method:'POST',headers:{Authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify({resourceNames:[`projects/${project}`],filter:'jsonPayload.event="full_agent_query" AND timestamp>="2026-12-05T15:49:24Z"',orderBy:'timestamp desc',pageSize:20}),signal:AbortSignal.timeout(20000)});
+const d=await r.json();
+const entries=(d.entries || []).filter(e=>!e.jsonPayload?.request_id?.startsWith('engineering-')&&!e.jsonPayload?.request_id?.startsWith('cleanup-')).map(e=>({timestamp:e.timestamp,severity:e.severity,request_id:e.jsonPayload?.request_id,duration_ms:e.jsonPayload?.duration_ms,tool_names:e.jsonPayload?.tool_names,session_policy:e.jsonPayload?.session_policy,status:e.jsonPayload?.status,trace:e.trace}));
+const receipt={timestamp:new Date().toISOString(),http_status:r.status,scope:'Production runtime metadata only; message bodies and user IDs omitted.',user_confirmed_normal_line_reply:process.argv.includes('--user-confirmed'),entries};
+writeFileSync('docs/presentation/evidence/line-runtime.json',JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt,null,2));

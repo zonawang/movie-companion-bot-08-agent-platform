@@ -1,12 +1,16 @@
 {
   "source_files_checked": 147,
   "source_files_changed": 0,
-  "staged_files": 187,
+  "staged_files": 198,
   "gitleaks_version": "8.30.1",
   "staged_tree_findings": 0,
   "environment_files": [
     ".env.example"
   ],
   "private_databases_committed": false,
-  "service_account_json_committed": false
+  "service_account_json_committed": false,
+  "verified_at_utc": "2026-12-05T16:05:15.265784+00:00",
+  "git_history_findings": 0,
+  "scanner_scope": "Default Gitleaks rules, redacted output; all reachable pre-final-commit Git history and exported staged tree. Credential filenames and JSON service_account/private_key fields checked separately.",
+  "private_keys_committed": false
 }

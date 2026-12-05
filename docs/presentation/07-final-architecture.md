@@ -1,6 +1,6 @@
 # 最終部署架構
 
-以下是已部署且完成合成測試的架構。正式 LINE upstream 是否已切換，請看 [驗證報告](11-verification-report.md) 的最新狀態。
+以下架構已部署，正式 LINE upstream 已切到3003；原4筆票根內容雜湊一致，使用者已確認實際電影查詢正常回覆。驗證範圍與尚未驗證的手機UI操作請看 [驗證報告](11-verification-report.md)。
 
 ```mermaid
 flowchart LR

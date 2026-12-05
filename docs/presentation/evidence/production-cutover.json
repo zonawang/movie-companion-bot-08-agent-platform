@@ -1,0 +1,56 @@
+{
+  "review": {
+    "mode": "apply",
+    "source_database": "/var/lib/movie-bot/movie-bot.sqlite",
+    "target_database": "/opt/movie-agent-platform/data/movie-bot.sqlite",
+    "source_summary": {
+      "exists": true,
+      "bytes": 57344,
+      "counts": {
+        "tickets": 4,
+        "drafts": 4,
+        "jobs": 90
+      },
+      "pending_jobs": 0,
+      "integrity": "ok",
+      "ticket_rows_sha256": "17b6c1028ee5988213420c23974705112e47807d87914e80043d43530f27bd0e"
+    },
+    "target_summary": {
+      "exists": true,
+      "bytes": 65536,
+      "counts": {
+        "tickets": 4,
+        "drafts": 9,
+        "jobs": 0
+      },
+      "pending_jobs": 0,
+      "integrity": "ok",
+      "ticket_rows_sha256": "760bbb5b140143959a3676bc51460febc483133efc3abc01000c33a8092ad3cc"
+    },
+    "liff_id_present": true,
+    "login_channel_present": true,
+    "production_host": "movie-bot-03.136-67-154-252.sslip.io",
+    "new_upstream": "127.0.0.1:3003",
+    "line_webhook_or_liff_url_changed": false,
+    "required_gate": "Isolated checks passed and user notified; this script does not contact LINE Developers"
+  },
+  "result": {
+    "cutover": "complete",
+    "receipt": "/opt/movie-agent-platform/backups/cutover-20261205-154924/receipt.json",
+    "production_host": "movie-bot-03.136-67-154-252.sslip.io",
+    "original_service": "stopped and retained",
+    "line_webhook_changed": false,
+    "migrated_summary": {
+      "exists": true,
+      "bytes": 73728,
+      "counts": {
+        "tickets": 4,
+        "drafts": 4,
+        "jobs": 90
+      },
+      "pending_jobs": 0,
+      "integrity": "ok",
+      "ticket_rows_sha256": "17b6c1028ee5988213420c23974705112e47807d87914e80043d43530f27bd0e"
+    }
+  }
+}

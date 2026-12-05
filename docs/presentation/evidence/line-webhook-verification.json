@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-12-05T15:53:05.002Z",
+  "endpoint": {
+    "http_status": 200,
+    "result": {
+      "endpoint": "https://movie-bot-03.136-67-154-252.sslip.io/webhook",
+      "active": true
+    }
+  },
+  "test": {
+    "http_status": 200,
+    "result": {
+      "success": true,
+      "timestamp": "2026-12-05T15:53:04.742364927Z",
+      "statusCode": 200,
+      "reason": "OK",
+      "detail": "200"
+    }
+  },
+  "rich_menu": {
+    "http_status": 200,
+    "result": {
+      "richMenuId": "richmenu-84a49e99500597707f98168075c09c7f"
+    }
+  },
+  "scope": "LINE official webhook connectivity/signature test only; no user chat message sent or channel configuration changed."
+}

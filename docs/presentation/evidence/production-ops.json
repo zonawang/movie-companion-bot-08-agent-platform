@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-12-05T15:59:26.766580+00:00",
+  "services": {
+    "movie-bot.service": {
+      "is-active": "inactive",
+      "is-enabled": "disabled"
+    },
+    "movie-agent-platform.service": {
+      "is-active": "active",
+      "is-enabled": "enabled"
+    },
+    "caddy.service": {
+      "is-active": "active",
+      "is-enabled": "enabled"
+    },
+    "movie-bot-backup.timer": {
+      "is-active": "inactive",
+      "is-enabled": "disabled"
+    },
+    "movie-agent-platform-backup.timer": {
+      "is-active": "active",
+      "is-enabled": "enabled"
+    }
+  },
+  "startup_script_sha256": "ab4318485319c5f996d941ed80c2d5fabda1d9c5212db6e981eaf02c1e2077c0",
+  "production_marker_present": true,
+  "backup": {
+    "timestamp": "2026-12-05T15:59:27.128983+00:00",
+    "integrity": "ok",
+    "tickets": 4,
+    "backup": "/opt/movie-agent-platform/data/backups/20261205T155927Z.sqlite",
+    "sha256": "2e7bcace79ff70c382557e0e3ef92dbfbf1ce065d13db39665910424210e4904",
+    "retention_copies": 7,
+    "same_disk": true
+  },
+  "vm_reboot_performed": false,
+  "startup_script_run_separately": true
+}
