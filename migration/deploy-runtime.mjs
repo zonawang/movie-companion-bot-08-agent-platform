@@ -26,9 +26,16 @@ const sourceSha=createHash('sha256').update(source).digest('hex');
 if (source.length > 8 * 1024 * 1024) throw new Error('Source package exceeds official 8MB limit');
 const methodInput = { type: 'object', properties: { user_id: { type: 'string' }, message: { type: 'string' }, request_id: { type: 'string' } }, required: ['user_id', 'message', 'request_id'] };
 const envs = { MOVIE_GCP_PROJECT: project, MOVIE_GCP_REGION: region, MOVIE_MODEL_LOCATION:process.env.DEPLOY_MODEL_LOCATION||'global', GOOGLE_GENAI_USE_ENTERPRISE: 'true', MOVIE_DATA_MODE: 'demo', GEMINI_MODEL: process.env.DEPLOY_MODEL || 'gemini-3.8-flash' };
+envs.ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS = 'false';
+if (process.env.DEPLOY_ENABLE_TRACING === 'true') {
+  if (!updateResource) throw new Error('Tracing requires DEPLOY_RESOURCE to bind telemetry to an existing runtime');
+  envs.MOVIE_ENABLE_TRACING = 'true';
+  envs.MOVIE_RUNTIME_RESOURCE = updateResource;
+}
+if (process.env.DEPLOY_RELEASE) envs.MOVIE_RELEASE = process.env.DEPLOY_RELEASE;
 if(process.env.DEPLOY_DIAGNOSTICS==='true')envs.MOVIE_DIAGNOSTICS='true';
 if(process.env.DEPLOY_BRIDGE_URL){envs.MOVIE_BRIDGE_URL=process.env.DEPLOY_BRIDGE_URL;envs.MOVIE_RUNTIME_RESOURCE=updateResource;}
-const payload = { displayName: 'movie-line-bot-node-adk-pilot', description: 'Bot07 Node ADK read-only migration pilot; stateless sessions; private storage remains at gateway.',
+const payload = { displayName: 'movie-companion-bot-08-agent-platform', description: 'Bot 08 Node.js ADK BYOC runtime; managed sessions for eligible text, ephemeral private turns, authenticated tools at persistent GCE gateway.',
   spec: { sourceCodeSpec: { inlineSource: { sourceArchive: source.toString('base64') }, imageSpec: {} },
     classMethods: [{ name: 'query', api_mode: '', parameters: methodInput }, { name: 'stream_query', api_mode: 'stream', parameters: methodInput }],
     deploymentSpec: { minInstances: 0, maxInstances: 1, containerConcurrency: 8, resourceLimits: { cpu: '1', memory: '2Gi' }, env: Object.entries(envs).map(([name, value]) => ({ name, value })) },
@@ -42,7 +49,7 @@ writeFileSync(join(output, 'deployment-review.json'), JSON.stringify({ project, 
 console.log(`Review files: ${output}; source ${source.length} bytes. No API enabled or IAM changed by this script.`);
 if (process.argv.includes('--apply')) {
   const token = execFileSync('gcloud', ['auth', 'print-access-token', `--account=${account}`, `--project=${project}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  const endpoint=updateResource?`https://${region}-aiplatform.googleapis.com/v1/${updateResource}?updateMask=spec.sourceCodeSpec,spec.classMethods,spec.deploymentSpec`:`https://${region}-aiplatform.googleapis.com/v1/projects/${project}/locations/${region}/reasoningEngines`;
+  const endpoint=updateResource?`https://${region}-aiplatform.googleapis.com/v1/${updateResource}?updateMask=displayName,description,spec.sourceCodeSpec,spec.classMethods,spec.deploymentSpec`:`https://${region}-aiplatform.googleapis.com/v1/projects/${project}/locations/${region}/reasoningEngines`;
   const response = await fetch(endpoint, { method: updateResource?'PATCH':'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(60000) });
   const result = await response.json();
   if (!response.ok) throw new Error(`Deployment HTTP ${response.status}: ${JSON.stringify(result.error || {}).slice(0,1000)}`);

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MovieSource } from '../src/movies.mjs';
 import { createReadonlyResponder } from './readonly-agent.mjs';
 import { createFullResponder, fullInputSchema } from './full-agent.mjs';
+import { setupObservability, structuredLog, observeResponder } from './observability.mjs';
 
 const inputSchema = z.object({
   user_id: z.string().regex(/^u_[a-f0-9]{64}$/),
@@ -52,9 +53,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.env.GOOGLE_CLOUD_LOCATION = process.env.MOVIE_MODEL_LOCATION || 'global';
   const mode = process.env.MOVIE_DATA_MODE || 'demo';
   if (mode === 'tmdb' && !process.env.TMDB_READ_ACCESS_TOKEN) throw new Error('TMDB_READ_ACCESS_TOKEN is required for tmdb mode');
-  const telemetry = event => console.log(JSON.stringify(event));
+  setupObservability({ project: process.env.MOVIE_GCP_PROJECT, resource: process.env.MOVIE_RUNTIME_RESOURCE, enabled: process.env.MOVIE_ENABLE_TRACING === 'true' });
+  const telemetry = structuredLog;
   const respond = createReadonlyResponder({ movies: new MovieSource({ mode, token: process.env.TMDB_READ_ACCESS_TOKEN }), telemetry });
   const resource=process.env.MOVIE_RUNTIME_RESOURCE;
   const respondFull=process.env.MOVIE_BRIDGE_URL && resource ? createFullResponder({bridgeUrl:process.env.MOVIE_BRIDGE_URL,resource,model:process.env.GEMINI_MODEL,diagnostics:process.env.MOVIE_DIAGNOSTICS==='true',telemetry}):undefined;
-  createRuntimeServer({ respond, respondFull, telemetry }).listen(8080, '0.0.0.0', () => telemetry({ severity: 'INFO', event: 'runtime_started', mode }));
+  createRuntimeServer({ respond: observeResponder('query', respond), respondFull: respondFull && observeResponder('full_query', respondFull), telemetry }).listen(8080, '0.0.0.0', () => telemetry({ severity: 'INFO', event: 'runtime_started', mode, tracing: process.env.MOVIE_ENABLE_TRACING === 'true' }));
 }

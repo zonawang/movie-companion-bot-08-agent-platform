@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-12-05T10:44:03.490Z",
+  "project": "free-9000",
+  "movie-bot": {
+    "active": "active",
+    "working_directory": "/opt/movie-bot/app"
+  },
+  "movie-agent-platform": {
+    "active": "active",
+    "working_directory": "/opt/movie-agent-platform/current"
+  },
+  "legacy_config": {
+    "PUBLIC_BASE_URL": "https://movie-bot-03.136-67-154-252.sslip.io",
+    "PORT": "\"3002\"",
+    "SQLITE_PATH": "\"/var/lib/movie-bot/movie-bot.sqlite\"",
+    "AGENT_MIGRATION_MODE": null,
+    "AGENT_RUNTIME_RESOURCE": null,
+    "AGENT_BRIDGE_URL": null,
+    "LIFF_ID": "2012222034-AVyO2nk3",
+    "LINE_LOGIN_CHANNEL_ID": "2012222034"
+  },
+  "legacy_credential_presence": {
+    "LINE_CHANNEL_SECRET": true,
+    "LINE_CHANNEL_ACCESS_TOKEN": true,
+    "GOOGLE_MAPS_API_KEY": true,
+    "TMDB_READ_ACCESS_TOKEN": true,
+    "AGENT_ACTOR_HMAC_SECRET": false,
+    "AGENT_BRIDGE_CONTEXT_SECRET": false
+  },
+  "platform_config": {
+    "PUBLIC_BASE_URL": "https://movie-agent-platform.136-67-154-252.sslip.io",
+    "PORT": "3003",
+    "SQLITE_PATH": "/opt/movie-agent-platform/data/movie-bot.sqlite",
+    "AGENT_MIGRATION_MODE": "full",
+    "AGENT_RUNTIME_RESOURCE": "projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+    "AGENT_BRIDGE_URL": "https://movie-agent-platform.136-67-154-252.sslip.io/internal/agent-tools",
+    "LIFF_ID": null,
+    "LINE_LOGIN_CHANNEL_ID": null
+  },
+  "platform_credential_presence": {
+    "LINE_CHANNEL_SECRET": true,
+    "LINE_CHANNEL_ACCESS_TOKEN": true,
+    "GOOGLE_MAPS_API_KEY": true,
+    "TMDB_READ_ACCESS_TOKEN": true,
+    "AGENT_ACTOR_HMAC_SECRET": true,
+    "AGENT_BRIDGE_CONTEXT_SECRET": true
+  },
+  "line_webhook": {
+    "endpoint": "https://movie-bot-03.136-67-154-252.sslip.io/webhook",
+    "active": true
+  },
+  "caddy_routes": [
+    "movie-bot-03.136-67-154-252.sslip.io {",
+    "reverse_proxy 127.0.0.1:3002",
+    "movie-agent-platform.136-67-154-252.sslip.io {",
+    "reverse_proxy 127.0.0.1:3003"
+  ]
+}
