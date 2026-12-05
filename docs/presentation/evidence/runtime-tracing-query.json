@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-12-05T10:52:06.950Z",
+  "http_status": 200,
+  "resource": "projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+  "account": "zonawang0804@gmail.com",
+  "query": true,
+  "result": {
+    "output": {
+      "mode": "demo",
+      "tools": [
+        "search_movies"
+      ],
+      "text": "【虛構示範電影資料；非目前上映名單】\n查詢結果如下：\n\n* **資料模式**：**【示範模式】**（此為虛構示範資料，非目前真實上映名單）\n* **片名**：月台上的貓\n* **TMDB ID**：1\n* **上映日期**：虛構日期\n* **劇情簡介**：一名通勤族在末班車月台遇見一隻貓，開始注意每天擦肩而過的人。",
+      "trace_id": "e2e6c08f788cb846c38da2b3562653da",
+      "session_policy": "stateless",
+      "request_id": "cloud-smoke-1796467921322"
+    }
+  }
+}

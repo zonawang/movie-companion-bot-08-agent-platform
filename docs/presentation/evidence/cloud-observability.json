@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-05T10:52:58.803Z",
+  "trace_id": "e2e6c08f788cb846c38da2b3562653da",
+  "trace_http_status": 404,
+  "span_count": 0,
+  "spans": [],
+  "logging_http_status": 200,
+  "log_entries": [
+    {
+      "timestamp": "2026-12-05T10:52:06.931370Z",
+      "severity": "INFO",
+      "event": "agent_query_complete",
+      "request_id": "cloud-smoke-1796467921322",
+      "duration_ms": 3795,
+      "tool_names": [
+        "search_movies"
+      ],
+      "status": "ok",
+      "trace": "projects/free-9000/traces/e2e6c08f788cb846c38da2b3562653da"
+    }
+  ],
+  "trace_error": "_Trace bucket not found in project free-9000"
+}
