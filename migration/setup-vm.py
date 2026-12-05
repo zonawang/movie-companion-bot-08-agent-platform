@@ -18,7 +18,9 @@ with tarfile.open(archive) as source:
         if member.name.startswith('/') or '..' in pathlib.PurePosixPath(member.name).parts or member.issym() or member.islnk(): raise RuntimeError('unsafe archive')
     source.extractall(release)
 for name in ['data','npm-cache']:(ROOT/name).mkdir(exist_ok=True)
-subprocess.run(['chown','-R','movieagent:movieagent',str(ROOT)],check=True)
+# Keep root-only backups and configuration outside the application user's ownership.
+for path in (release,ROOT/'data',ROOT/'npm-cache'):
+    subprocess.run(['chown','-R','movieagent:movieagent',str(path)],check=True)
 subprocess.run(['runuser','-u','movieagent','--','npm','ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund','--cache',str(ROOT/'npm-cache')],cwd=release,check=True,stdout=subprocess.DEVNULL)
 env_dir=pathlib.Path('/etc/movie-agent-platform');env_dir.mkdir(mode=0o700,exist_ok=True)
 env_path=env_dir/'environment'

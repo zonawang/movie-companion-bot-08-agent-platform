@@ -41,6 +41,7 @@ const payload = { displayName: 'movie-companion-bot-08-agent-platform', descript
     deploymentSpec: { minInstances: 0, maxInstances: 1, containerConcurrency: 8, resourceLimits: { cpu: '1', memory: '2Gi' }, env: Object.entries(envs).map(([name, value]) => ({ name, value })) },
   } };
 if(process.env.DEPLOY_BRIDGE_URL)payload.spec.classMethods.push({name:'full_query',api_mode:'',parameters:{type:'object',properties:{user_id:{type:'string'},message:{type:'string'},request_id:{type:'string'},invocation_context:{type:'string'},session_id:{type:['string','null']},data_mode:{type:'string'},image:{type:'object'},location:{type:'object'}},required:['user_id','message','request_id','invocation_context','data_mode']}});
+if(process.env.DEPLOY_BRIDGE_URL)payload.spec.classMethods.push({name:'delete_session',api_mode:'',parameters:{type:'object',properties:{user_id:{type:'string'},request_id:{type:'string'},invocation_context:{type:'string'},session_id:{type:'string'}},required:['user_id','request_id','invocation_context','session_id']}});
 if (process.env.DEPLOY_RUNTIME_SERVICE_ACCOUNT) payload.spec.serviceAccount = process.env.DEPLOY_RUNTIME_SERVICE_ACCOUNT;
 const output = resolve(process.env.DEPLOY_OUTPUT || join(repo, 'build'));
 mkdirSync(output, { recursive: true });

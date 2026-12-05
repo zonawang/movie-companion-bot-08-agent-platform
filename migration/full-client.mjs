@@ -10,6 +10,7 @@ export class FullRemoteMovieAgent {
     this.active=new Set();this.locations=new Map();this.locationTimers=new Map();
     const auth=new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']});
     this.tokenProvider=tokenProvider || (async()=>{const client=await auth.getClient();return (await client.getAccessToken()).token;});
+    this.cleanupTimer=setInterval(()=>{void this.cleanupSessions();},60000);this.cleanupTimer.unref();
   }
   async respond(actor,text,request,extra={}) {
     if(this.active.has(actor)) return {text:'上一則訊息還在處理，請稍候再試。'};
@@ -44,10 +45,30 @@ export class FullRemoteMovieAgent {
     } catch { return {text:'Agent Platform 這次連線失敗或逾時，請稍後再試。尚未確認儲存票根；已儲存紀錄仍保留。'}; }
     finally {clearTimeout(timer);this.active.delete(actor);}
   }
-  clearLocation(actor) {
+  async cleanupSessions(actor) {
+    if(this.cleaning || !this.state.pendingCleanup)return;
+    this.cleaning=true;
+    try {
+      for(const item of this.state.pendingCleanup(actor)) {
+        try {
+          const user_id='u_'+createHmac('sha256',this.actorSecret).update(item.actor).digest('hex');
+          const request_id='cleanup-'+Date.now();
+          const invocation_context=this.context.issue({actor:item.actor,user_id,request_id,session_id:item.session_id});
+          const token=await this.tokenProvider();if(!token)throw new Error('missing_token');
+          const response=await this.fetcher(this.url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({class_method:'delete_session',input:{user_id,request_id,session_id:item.session_id,invocation_context}}),signal:AbortSignal.timeout(10000)});
+          if(!response.ok)continue;
+          const {output}=await response.json();
+          if(output?.request_id===request_id && output.status==='deleted')this.state.finishCleanup(item.actor,item.session_id);
+        } catch { /* Durable queue retries after transient failures and restarts. */ }
+      }
+    } finally {this.cleaning=false;}
+  }
+  async clearLocation(actor) {
     if(this.active.has(actor))return {text:'上一則訊息還在處理，請稍候再清除位置。'};
     clearTimeout(this.locationTimers.get(actor));this.locationTimers.delete(actor);this.locations.delete(actor);this.state.clear(actor);
-    return {text:'已清除暫存定位與本機對話連結，後續會重新開始；已確認票根仍保留。這不會刪除已保存的雲端文字對話（可能含個人資訊），它們依平台 24 小時 TTL 保留至到期。'};
+    await this.cleanupSessions(actor);
+    const pending=this.state.pendingCleanup?.(actor).length;
+    return {text:'已清除暫存定位與本機對話連結，後續會重新開始；已確認票根仍保留。'+(pending?'雲端對話刪除尚待完成，會自動重試；平台另設 24 小時 TTL。':'相關雲端 Session 已刪除或原本未建立。')};
   }
-  close(){for(const timer of this.locationTimers.values())clearTimeout(timer);this.locationTimers.clear();this.locations.clear();}
+  close(){clearInterval(this.cleanupTimer);for(const timer of this.locationTimers.values())clearTimeout(timer);this.locationTimers.clear();this.locations.clear();}
 }

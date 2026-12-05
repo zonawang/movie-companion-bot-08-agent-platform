@@ -12,6 +12,22 @@ export const fullInputSchema = z.object({
   data_mode:z.enum(['demo','tmdb']),
 }).strict();
 
+export const cleanupInputSchema=fullInputSchema.pick({user_id:true,request_id:true,invocation_context:true}).extend({session_id:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)}).strict();
+export function createSessionCleaner({bridgeUrl,resource,sessionService,bridgeFetcher,allowLocal=false}) {
+  const sessions=sessionService || new VertexAiSessionService({projectId:process.env.MOVIE_GCP_PROJECT,location:process.env.MOVIE_GCP_REGION,agentEngineId:resource.split('/').pop()});
+  return async raw=>{
+    const input=cleanupInputSchema.parse(raw);
+    const bridge=new ToolBridgeClient({url:bridgeUrl,context:input.invocation_context,fetcher:bridgeFetcher,allowLocal});
+    const attestation=await bridge.call('attest',{user_id:input.user_id,request_id:input.request_id,session_id:input.session_id});
+    if(!attestation?.valid)throw new Error('invalid_cleanup_attestation');
+    // VertexAiSessionService verifies session ownership before deletion.
+    const args={appName:resource,userId:input.user_id,sessionId:input.session_id};
+    await sessions.deleteSession(args);
+    const remaining=await sessions.getSession(args);
+    return {request_id:input.request_id,status:remaining?'pending':'deleted',session_policy:'cleanup'};
+  };
+}
+
 export function createFullResponder({ bridgeUrl, resource, model = 'gemini-3.8-flash', sessionService, bridgeFetcher, allowLocal=false, diagnostics=false, telemetry=()=>{} }) {
   const sessions = sessionService || new VertexAiSessionService({ projectId:process.env.MOVIE_GCP_PROJECT, location:process.env.MOVIE_GCP_REGION, agentEngineId:resource.split('/').pop() });
   return async raw => {

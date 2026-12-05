@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { MovieSource } from '../src/movies.mjs';
 import { createReadonlyResponder } from './readonly-agent.mjs';
-import { createFullResponder, fullInputSchema } from './full-agent.mjs';
+import { createFullResponder, fullInputSchema, createSessionCleaner, cleanupInputSchema } from './full-agent.mjs';
 import { setupObservability, structuredLog, observeResponder } from './observability.mjs';
 
 const inputSchema = z.object({
@@ -14,9 +14,10 @@ const inputSchema = z.object({
 export const querySchema = z.union([
   z.object({ class_method: z.enum(['query', 'stream_query']), input: inputSchema }).strict(),
   z.object({ class_method: z.literal('full_query'), input: fullInputSchema }).strict(),
+  z.object({ class_method: z.literal('delete_session'), input: cleanupInputSchema }).strict(),
 ]);
 
-export function createRuntimeServer({ respond, respondFull, telemetry = () => {} }) {
+export function createRuntimeServer({ respond, respondFull, cleanSession, telemetry = () => {} }) {
   let active = 0;
   const server = createServer(async (req, res) => {
     const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
@@ -31,10 +32,11 @@ export function createRuntimeServer({ respond, respondFull, telemetry = () => {}
       const streaming = req.url === '/api/stream_reasoning_engine';
       if ((streaming && parsed.class_method !== 'stream_query') || (!streaming && parsed.class_method === 'stream_query')) return send(400, { error: 'method_route_mismatch' });
       if (parsed.class_method === 'full_query' && !respondFull) return send(503, { error: 'full_migration_not_configured' });
+      if (parsed.class_method === 'delete_session' && !cleanSession) return send(503, { error: 'session_cleanup_not_configured' });
       if (active >= 8) return send(429, { error: 'capacity_exceeded' });
       active++;
       try {
-        const output = await (parsed.class_method === 'full_query' ? respondFull : respond)(parsed.input);
+        const output = await (parsed.class_method === 'delete_session' ? cleanSession : parsed.class_method === 'full_query' ? respondFull : respond)(parsed.input);
         if (streaming) { res.writeHead(200, { 'content-type': 'application/x-ndjson' }); res.end(JSON.stringify({ output }) + '\n'); }
         else send(200, { output });
       } finally { active--; }
@@ -58,5 +60,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const respond = createReadonlyResponder({ movies: new MovieSource({ mode, token: process.env.TMDB_READ_ACCESS_TOKEN }), telemetry });
   const resource=process.env.MOVIE_RUNTIME_RESOURCE;
   const respondFull=process.env.MOVIE_BRIDGE_URL && resource ? createFullResponder({bridgeUrl:process.env.MOVIE_BRIDGE_URL,resource,model:process.env.GEMINI_MODEL,diagnostics:process.env.MOVIE_DIAGNOSTICS==='true',telemetry}):undefined;
-  createRuntimeServer({ respond: observeResponder('query', respond), respondFull: respondFull && observeResponder('full_query', respondFull), telemetry }).listen(8080, '0.0.0.0', () => telemetry({ severity: 'INFO', event: 'runtime_started', mode, tracing: process.env.MOVIE_ENABLE_TRACING === 'true' }));
+  const cleanSession=respondFull && createSessionCleaner({bridgeUrl:process.env.MOVIE_BRIDGE_URL,resource});
+  createRuntimeServer({ respond: observeResponder('query', respond), respondFull: respondFull && observeResponder('full_query', respondFull), cleanSession:cleanSession && observeResponder('delete_session',cleanSession), telemetry }).listen(8080, '0.0.0.0', () => telemetry({ severity: 'INFO', event: 'runtime_started', mode, tracing: process.env.MOVIE_ENABLE_TRACING === 'true' }));
 }

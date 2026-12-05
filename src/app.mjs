@@ -36,7 +36,7 @@ export function createWebhookServer({ secret, store, bot, reply, fetchImage, she
           }
           else if (navigation && featureForText(event.message.text) && (navigation.liffUrl || !['shelf', 'new_ticket'].includes(featureForText(event.message.text)))) result = await bot.respond(actor, navigation.prompt(featureForText(event.message.text)), job.id);
           else if (shelf && ['我的票匣', '票匣', '開啟票匣'].includes(event.message.text.trim())) result = shelf.entry(actor);
-          else if (event.message.text.trim() === '清除位置') result = bot.clearLocation(actor);
+          else if (event.message.text.trim() === '清除位置') result = await bot.clearLocation(actor);
           else if (['關於', '資料來源', 'about'].includes(event.message.text.trim().toLowerCase())) result = aboutReply();
           else result = await bot.respond(actor, event.message.text, job.id);
           await reply(event.replyToken, lineMessages(result));
