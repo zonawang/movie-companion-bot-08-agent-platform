@@ -1,0 +1,12 @@
+{
+  "gateway_host": "movie-agent-platform.136-67-154-252.sslip.io",
+  "service": "movie-agent-platform.service",
+  "port": 3003,
+  "source_sha256": "15eb70dd8e500d02efe91972d42af28229277075e919c837a53cfd7321bd954b",
+  "release": "/opt/movie-agent-platform/releases/15eb70dd8e500d02",
+  "previous_release": "/opt/movie-agent-platform/releases/ab5374b595da2c87",
+  "caddy_backup": "/etc/caddy/Caddyfile.before-movie-agent-1796468036",
+  "database": "independent persistent SQLite",
+  "production_webhook_changed": false,
+  "liff_configured": false
+}

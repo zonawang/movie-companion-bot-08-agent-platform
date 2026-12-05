@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-05T10:53:18.765Z",
+  "source_sha256": "4c6b0f14e359d7ccde247cc2be9049307db7d4d1c7ea3a21fdfd4dba8f0c774d",
+  "source_bytes": 126860,
+  "operation": "projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848/operations/5879272940700172288",
+  "resource": "projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+  "project": "free-9000",
+  "region": "us-central1",
+  "model": "gemini-3.8-flash",
+  "model_location": "global",
+  "diagnostics": false
+}

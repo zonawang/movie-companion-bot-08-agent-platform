@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-12-05T15:46:17.501Z",
+  "scope": "Only the known synthetic test session and image actor; event contents are inspected in memory and omitted.",
+  "session": {
+    "id": "4190885566809636864",
+    "metadata_http_status": 200,
+    "events_http_status": 200,
+    "create_time": "2026-12-05T15:28:59.530835Z",
+    "expire_time": "2026-12-06T15:28:59.523957Z",
+    "event_count": 6,
+    "all_pages_read": true,
+    "inline_data_present": false,
+    "private_marker_present": false,
+    "private_tool_event_present": false
+  },
+  "photo_actor": {
+    "http_status": 200,
+    "session_count": 0,
+    "all_pages_read": true
+  },
+  "metrics": {
+    "request_count": {
+      "http_status": 200,
+      "series_count": 1,
+      "series": [
+        {
+          "metric": {
+            "labels": {
+              "response_code_class": "2xx",
+              "response_code": "200"
+            },
+            "type": "aiplatform.googleapis.com/reasoning_engine/request_count"
+          },
+          "point_count": 12,
+          "latest_points": [
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:44:31.001Z",
+                "endTime": "2026-12-05T15:45:31Z"
+              },
+              "value": {
+                "int64Value": "0"
+              }
+            },
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:43:31.001Z",
+                "endTime": "2026-12-05T15:44:31Z"
+              },
+              "value": {
+                "int64Value": "0"
+              }
+            },
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:42:31.001Z",
+                "endTime": "2026-12-05T15:43:31Z"
+              },
+              "value": {
+                "int64Value": "0"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "request_latencies": {
+      "http_status": 200,
+      "series_count": 1,
+      "series": [
+        {
+          "metric": {
+            "labels": {
+              "response_code": "200",
+              "response_code_class": "2xx"
+            },
+            "type": "aiplatform.googleapis.com/reasoning_engine/request_latencies"
+          },
+          "point_count": 12,
+          "latest_points": [
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:44:40.001Z",
+                "endTime": "2026-12-05T15:45:40Z"
+              },
+              "value": {
+                "distributionValue": {
+                  "bucketOptions": {
+                    "exponentialBuckets": {
+                      "numFiniteBuckets": 16,
+                      "growthFactor": 4,
+                      "scale": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:43:40.001Z",
+                "endTime": "2026-12-05T15:44:40Z"
+              },
+              "value": {
+                "distributionValue": {
+                  "bucketOptions": {
+                    "exponentialBuckets": {
+                      "numFiniteBuckets": 16,
+                      "growthFactor": 4,
+                      "scale": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "interval": {
+                "startTime": "2026-12-05T15:42:40.001Z",
+                "endTime": "2026-12-05T15:43:40Z"
+              },
+              "value": {
+                "distributionValue": {
+                  "bucketOptions": {
+                    "exponentialBuckets": {
+                      "numFiniteBuckets": 16,
+                      "growthFactor": 4,
+                      "scale": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

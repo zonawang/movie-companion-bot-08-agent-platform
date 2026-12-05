@@ -1,0 +1,149 @@
+{
+  "timestamp": "2026-12-05T15:37:09.688Z",
+  "trace_id": "9ebe01cdfa4119f5e2de7b0c0a672e25",
+  "trace_http_status": 200,
+  "span_count": 6,
+  "spans": [
+    {
+      "name": "movie.full_query",
+      "span_id": "16596830606040048976",
+      "start": "2026-12-05T15:28:58.936Z",
+      "end": "2026-12-05T15:29:14.043764620Z",
+      "labels": {
+        "gcp.project_id": "free-9000",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gcp.vertex.agent.session_id": "4190885566809636864",
+        "movie.execution_status": "ok",
+        "cloud.account.id": "free-9000",
+        "cloud.provider": "gcp",
+        "movie.session_policy": "managed",
+        "service.name": "movie-companion-bot-08-agent-platform",
+        "movie.request_id": "engineering-cloud-smoke-1796484529880-1",
+        "cloud.region": "us-central1"
+      }
+    },
+    {
+      "name": "invocation",
+      "span_id": "12186609213123699551",
+      "parent_span_id": "16596830606040048976",
+      "start": "2026-12-05T15:28:59.562Z",
+      "end": "2026-12-05T15:29:13.588165544Z",
+      "labels": {
+        "cloud.region": "us-central1",
+        "cloud.provider": "gcp",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gcp.project_id": "free-9000",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "cloud.account.id": "free-9000",
+        "service.name": "movie-companion-bot-08-agent-platform"
+      }
+    },
+    {
+      "name": "invoke_agent movie_companion_agent",
+      "span_id": "17080447953444182762",
+      "parent_span_id": "12186609213123699551",
+      "start": "2026-12-05T15:28:59.564Z",
+      "end": "2026-12-05T15:29:13.587710364Z",
+      "labels": {
+        "cloud.provider": "gcp",
+        "cloud.region": "us-central1",
+        "gen_ai.operation.name": "invoke_agent",
+        "gen_ai.conversation.id": "4190885566809636864",
+        "service.name": "movie-companion-bot-08-agent-platform",
+        "cloud.account.id": "free-9000",
+        "gcp.project_id": "free-9000",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gen_ai.agent.name": "movie_companion_agent"
+      }
+    },
+    {
+      "name": "call_llm",
+      "span_id": "2316129118912399706",
+      "parent_span_id": "17080447953444182762",
+      "start": "2026-12-05T15:28:59.575Z",
+      "end": "2026-12-05T15:29:01.937148959Z",
+      "labels": {
+        "cloud.account.id": "free-9000",
+        "service.name": "movie-companion-bot-08-agent-platform",
+        "gen_ai.response.finish_reasons": "[\"stop\"]",
+        "gen_ai.usage.output_tokens": "19",
+        "cloud.region": "us-central1",
+        "gen_ai.usage.input_tokens": "3385",
+        "gcp.vertex.agent.session_id": "4190885566809636864",
+        "cloud.provider": "gcp",
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "gcp.vertex.agent.event_id": "nwWIRtRb",
+        "gcp.project_id": "free-9000",
+        "gcp.vertex.agent.invocation_id": "e-2a4cb45a-c9b8-40b1-bc21-310d6136795c",
+        "gen_ai.agent.name": "movie_companion_agent",
+        "gen_ai.system": "gcp.vertex.agent"
+      }
+    },
+    {
+      "name": "execute_tool search_movies",
+      "span_id": "11088100100990565014",
+      "parent_span_id": "2316129118912399706",
+      "start": "2026-12-05T15:29:01.126Z",
+      "end": "2026-12-05T15:29:01.935852821Z",
+      "labels": {
+        "cloud.provider": "gcp",
+        "gcp.vertex.agent.event_id": "3dXhLHNq",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "gen_ai.tool.type": "FunctionTool",
+        "cloud.region": "us-central1",
+        "gcp.vertex.agent.invocation_id": "e-2a4cb45a-c9b8-40b1-bc21-310d6136795c",
+        "service.name": "movie-companion-bot-08-agent-platform",
+        "cloud.account.id": "free-9000",
+        "gen_ai.system": "gcp.vertex.agent",
+        "gen_ai.tool.name": "search_movies",
+        "gcp.project_id": "free-9000",
+        "gen_ai.operation.name": "execute_tool"
+      }
+    },
+    {
+      "name": "call_llm",
+      "span_id": "13590654467178760802",
+      "parent_span_id": "17080447953444182762",
+      "start": "2026-12-05T15:29:01.940Z",
+      "end": "2026-12-05T15:29:13.587888416Z",
+      "labels": {
+        "gcp.vertex.agent.session_id": "4190885566809636864",
+        "gen_ai.agent.name": "movie_companion_agent",
+        "gcp.project_id": "free-9000",
+        "service.name": "movie-companion-bot-08-agent-platform",
+        "gen_ai.usage.input_tokens": "3961",
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.response.finish_reasons": "[\"stop\"]",
+        "cloud.region": "us-central1",
+        "gen_ai.usage.output_tokens": "208",
+        "gcp.vertex.agent.event_id": "GV0dVEzW",
+        "cloud.account.id": "free-9000",
+        "cloud.resource_id": "//aiplatform.googleapis.com/projects/87090621268/locations/us-central1/reasoningEngines/2991418470823886848",
+        "gcp.vertex.agent.engine_id": "2991418470823886848",
+        "gcp.vertex.agent.invocation_id": "e-2a4cb45a-c9b8-40b1-bc21-310d6136795c",
+        "cloud.provider": "gcp",
+        "gen_ai.system": "gcp.vertex.agent"
+      }
+    }
+  ],
+  "logging_http_status": 200,
+  "log_entries": [
+    {
+      "timestamp": "2026-12-05T15:29:14.045120Z",
+      "severity": "INFO",
+      "event": "full_agent_query",
+      "request_id": "engineering-cloud-smoke-1796484529880-1",
+      "duration_ms": 15107,
+      "tool_names": [
+        "search_movies"
+      ],
+      "status": "ok",
+      "trace": "projects/free-9000/traces/9ebe01cdfa4119f5e2de7b0c0a672e25"
+    }
+  ]
+}

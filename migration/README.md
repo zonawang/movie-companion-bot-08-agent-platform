@@ -1,4 +1,4 @@
-# 電影 Bot 07 → Gemini Enterprise Agent Platform
+# 電影 Bot 08 → Gemini Enterprise Agent Platform
 
 此目錄是從 GitHub `zonawang/movie-companion-bot-07` commit `2875b2cd7046f66306db1cfce4311409ebf5f32d` 延伸的遷移實作。保留 JavaScript 與 `@google/adk` 2.3.0，使用官方 any-language custom-container contract；不使用 Python ADK 的部署模板假裝已支援所有 Node 功能。
 
@@ -57,7 +57,15 @@ DEPLOY_ACCOUNT=zonawang0804@gmail.com node migration/deploy-runtime.mjs --apply
 
 ## Sessions、私人資料與保存政策
 
-**受管 Sessions API 的最短 TTL 是24小時，本案設86400s。Gateway閒置30分鐘只清除本機連結/journal，不代表雲端刪除。** 普通使用者文字可能含個人資訊。清除位置會立即移除定位與本機對話連結，已保存的雲端文字仍保留至TTL。若要30分鐘實刪，需另外實作主動delete與失敗重試清理；目前沒有該保證。詳見 [privacy.md](../docs/privacy.md)。
+**受管 Sessions API 的最短 TTL 是24小時，本案設86400s，另有主動刪除與可重試佇列。** Gateway 閒置30分鐘後移除本機連結/journal，先持久記錄待刪 Session，再由背景工作每分鐘透過認證過的 `delete_session` Runtime 方法處理。重啟後可繼續重試。手動「清除位置」也會執行雲端刪除，讀回不存在才回覆完成；失敗時明確回覆待重試。斷線時不能保證30分鐘內刪完。詳見 [privacy.md](../docs/privacy.md)。
+
+## Bot 08 Observability
+
+Node BYOC 自行設定 OpenTelemetry：`MOVIE_ENABLE_TRACING=true`、`ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false`。使用原生 OTLP HTTP、短效 ADC OAuth 動態認證，匯出至 `telemetry.googleapis.com/v1/traces`。模型與工具 spans 保留耗時、名稱及 token 數；匯出 allowlist 移除訊息與私人工具結果。JSON 日誌透過 `logging.googleapis.com/trace` 關聯同一請求。
+
+`DEPLOY_ENABLE_TRACING=true` 會由部署腳本加入設定。API 與權限應先查核；不要因缺資料就擴大 IAM。`node migration/verify-observability.mjs` 讀回真實追蹤與日誌，需明確設定 `DEPLOY_PROJECT`、`DEPLOY_ACCOUNT`。首次寫入可能等待 `_Trace` bucket 自動佈建；首次 404 不能當作已驗證。
+
+Memory Bank 已評估，這版不自動啟用；私人票根以 SQLite 為準，短期上下文使用 Sessions。[完整實測與演講素材](../docs/presentation/11-verification-report.md) 記錄本次證據與未執行項目。
 
 圖片、定位、既有私人草稿補述回合使用 ephemeral runner。一般回合先buffer事件，若模型選到任何私人tool，整輪user/tool/final文字均不寫入managed Sessions。這不會把SQLite票匣當成雲端session資料，也不會自動刪除使用者已確認的票根。
 

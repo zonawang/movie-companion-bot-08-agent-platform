@@ -1,7 +1,7 @@
 """Reviewable production host/data cutover. Default is READ-ONLY.
 
 sudo python3 cutover-vm.py                 # dry run, aggregate data only
-sudo python3 cutover-vm.py --apply         # ONLY after PM/QA gate and root approval
+sudo python3 cutover-vm.py --apply         # After isolated verification and user notification
 sudo python3 cutover-vm.py --rollback /opt/movie-agent-platform/backups/.../receipt.json
 """
 import argparse, pathlib, sqlite3, subprocess, json, os, shutil, time, re, shlex, hashlib, urllib.request, pwd
@@ -31,7 +31,11 @@ def summary(path):
         counts={name:db.execute('SELECT count(*) FROM '+name).fetchone()[0] for name in ['tickets','drafts','jobs'] if name in tables}
         pending=db.execute("SELECT count(*) FROM jobs WHERE status IN ('pending','processing')").fetchone()[0] if 'jobs' in tables else 0
         integrity=db.execute('PRAGMA integrity_check').fetchone()[0]
-    return {'exists':True,'bytes':path.stat().st_size,'counts':counts,'pending_jobs':pending,'integrity':integrity}
+        ticket_digest=hashlib.sha256()
+        if 'tickets' in tables:
+            for row in db.execute('SELECT id,actor,payload,created FROM tickets ORDER BY id'):
+                ticket_digest.update(json.dumps(row,ensure_ascii=False,separators=(',',':')).encode()+b'\n')
+    return {'exists':True,'bytes':path.stat().st_size,'counts':counts,'pending_jobs':pending,'integrity':integrity,'ticket_rows_sha256':ticket_digest.hexdigest()}
 def health():
     last=None
     for _ in range(20):
@@ -47,6 +51,9 @@ def change_original_host(content,port):
     if len(blocks)!=1:raise RuntimeError('Original Caddy host block must occur exactly once')
     block,n=re.subn(r'reverse_proxy\s+127\.0\.0\.1:(3002|3003)',f'reverse_proxy 127.0.0.1:{port}',blocks[0])
     if n!=1:raise RuntimeError('Expected original gateway upstream exactly once')
+    if port==3003:
+        block=re.sub(r'https://github\.com/zonawang/movie-companion-bot-0[1-7][^/\s]*/blob/main/docs/(privacy|terms)\.md',r'https://github.com/zonawang/movie-companion-bot-08-agent-platform/blob/main/docs/\1.md',block)
+        block=block.replace('X-Movie-Bot-Version "07"','X-Movie-Bot-Version "08"').replace('Movie Companion Bot 07 Ticket Photo','Movie Companion Bot 08 Agent Platform')
     return pattern.sub(lambda _:block,content,count=1)
 def validate_caddy():
     checked=subprocess.run(['caddy','validate','--config',str(CADDY)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -64,6 +71,8 @@ def restore(receipt):
         snapshot(pathlib.Path(data['isolated_database_backup']),target)
         owner=pwd.getpwnam('movieagent');os.chown(target,owner.pw_uid,owner.pw_gid)
         shutil.copy2(data['caddy_backup'],CADDY);validate_caddy()
+        (ROOT/'production-active.json').unlink(missing_ok=True)
+        ctl('enable',OLD_SERVICE)
         ctl('start',OLD_SERVICE,NEW_SERVICE);ctl('reload','caddy')
         print(json.dumps({'rollback':'complete','production_webhook_changed':False,'latest_ticket_writes_preserved':True,'source_summary':summary(original)},indent=2))
     except Exception:
@@ -76,7 +85,7 @@ source=pathlib.Path(old.get('SQLITE_PATH','./data/movie-bot.sqlite'))
 if not source.is_absolute():source=(pathlib.Path('/opt/movie-bot/app')/source).resolve()
 target=pathlib.Path(new['SQLITE_PATH'])
 if source.resolve()==target.resolve() or (source.exists() and target.exists() and os.path.samefile(source,target)):raise RuntimeError('Isolated source and target must be different files')
-review={'mode':'apply' if options.apply else 'dry-run','source_database':str(source),'target_database':str(target),'source_summary':summary(source),'target_summary':summary(target),'liff_id_present':bool(old.get('LIFF_ID')),'login_channel_present':bool(old.get('LINE_LOGIN_CHANNEL_ID')),'production_host':OLD_HOST,'new_upstream':'127.0.0.1:3003','line_webhook_or_liff_url_changed':False,'required_gate':'PM+QA review and root approval; this script does not contact LINE Developers'}
+review={'mode':'apply' if options.apply else 'dry-run','source_database':str(source),'target_database':str(target),'source_summary':summary(source),'target_summary':summary(target),'liff_id_present':bool(old.get('LIFF_ID')),'login_channel_present':bool(old.get('LINE_LOGIN_CHANNEL_ID')),'production_host':OLD_HOST,'new_upstream':'127.0.0.1:3003','line_webhook_or_liff_url_changed':False,'required_gate':'Isolated checks passed and user notified; this script does not contact LINE Developers'}
 print(json.dumps(review,indent=2))
 if not options.apply:raise SystemExit(0)
 if review['source_summary'].get('integrity')!='ok':raise RuntimeError('Source integrity failed')
@@ -94,6 +103,7 @@ try:
     snapshot(source,backup/'production-before-cutover.sqlite')
     snapshot(target,backup/'isolated-before-cutover.sqlite')
     snapshot(source,target)
+    if summary(source)['ticket_rows_sha256']!=summary(target)['ticket_rows_sha256']:raise RuntimeError('Ticket content hash mismatch')
     owner=pwd.getpwnam('movieagent');os.chown(target,owner.pw_uid,owner.pw_gid)
     allowed={'MOVIE_DATA_MODE','TMDB_READ_ACCESS_TOKEN','GOOGLE_MAPS_API_KEY','LINE_CHANNEL_SECRET','LINE_CHANNEL_ACCESS_TOKEN','LIFF_ID','LINE_LOGIN_CHANNEL_ID','LIFF_APP_TYPE'}
     merged={**new,**{key:value for key,value in old.items() if key in allowed},'PUBLIC_BASE_URL':'https://'+OLD_HOST,'PORT':'3003','SQLITE_PATH':str(target),'AGENT_MIGRATION_MODE':'full'}
@@ -102,6 +112,7 @@ try:
     ctl('start',NEW_SERVICE);health()
     CADDY.write_text(change_original_host(CADDY.read_text(),3003));validate_caddy();ctl('reload','caddy');switched=True
     receipt.update({'status':'cutover-complete','source_snapshot_sha256':hashlib.sha256((backup/'production-before-cutover.sqlite').read_bytes()).hexdigest(),'migrated_summary':summary(target)})
+    (ROOT/'production-active.json').write_text(json.dumps({'receipt':str(receipt_path),'timestamp':time.time()},indent=2));os.chmod(ROOT/'production-active.json',0o600)
     receipt_path.write_text(json.dumps(receipt,indent=2));os.chmod(receipt_path,0o600)
     print(json.dumps({'cutover':'complete','receipt':str(receipt_path),'production_host':OLD_HOST,'original_service':'stopped and retained','line_webhook_changed':False,'migrated_summary':summary(target)},indent=2))
 except Exception:

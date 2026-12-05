@@ -1,0 +1,12 @@
+{
+  "source_files_checked": 147,
+  "source_files_changed": 0,
+  "staged_files": 187,
+  "gitleaks_version": "8.30.1",
+  "staged_tree_findings": 0,
+  "environment_files": [
+    ".env.example"
+  ],
+  "private_databases_committed": false,
+  "service_account_json_committed": false
+}

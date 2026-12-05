@@ -1,0 +1,16 @@
+{
+  "startup_script_sha256": "4018d723df12cd62695fef28e11f5764cef00b9b45bb9bc67a513c826be7a443",
+  "metadata_item_keys": [
+    "app-domain",
+    "app-project",
+    "app-release",
+    "app-repository",
+    "app-secret",
+    "block-project-ssh-keys",
+    "node-version",
+    "ssh-keys",
+    "startup-script"
+  ],
+  "original_preserved_locally": "build/vm-startup-before-cutover.sh",
+  "cloud_mutation": false
+}

@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-12-05T15:37:28.633Z",
+  "actor": "bot08-cleanup-synthetic-1796485048633",
+  "checks": [
+    {
+      "step": "real_managed_session_created",
+      "status": "PASS",
+      "session_id": "1520813937732354048",
+      "trace_id": "d44f6d37fe336fc21fd22a6b69e05f10"
+    },
+    {
+      "step": "mapping_survives_process_restart",
+      "status": "PASS"
+    },
+    {
+      "step": "authenticated_runtime_delete_and_get_absent",
+      "status": "PASS",
+      "deletion": {
+        "http_status": 200,
+        "output": {
+          "trace_id": "82682e08c077caa4b8b68ff5546e3259",
+          "session_policy": "cleanup",
+          "status": "deleted",
+          "request_id": "cleanup-1796485134568"
+        }
+      },
+      "result": "已清除暫存定位與本機對話連結，後續會重新開始；已確認票根仍保留。相關雲端 Session 已刪除或原本未建立。"
+    },
+    {
+      "step": "local_mapping_and_retry_queue_cleared",
+      "status": "PASS"
+    }
+  ],
+  "session_id": "1520813937732354048",
+  "overall": "PASS",
+  "updated_at": "2026-12-05T15:38:56.543Z"
+}

@@ -1,0 +1,26 @@
+{
+  "project": "free-9000",
+  "region": "us-central1",
+  "source_bytes": 126860,
+  "source_sha256": "4c6b0f14e359d7ccde247cc2be9049307db7d4d1c7ea3a21fdfd4dba8f0c774d",
+  "source_archive": "/var/folders/rg/ttvvcq3904dbkl2x6rv68cdc0000gp/T/movie-runtime-1796467995353.tar.gz",
+  "min_instances": 0,
+  "max_instances": 1,
+  "model": "gemini-3.8-flash",
+  "model_location": "global",
+  "data_mode": "demo",
+  "diagnostics": false,
+  "source_files": [
+    "Dockerfile",
+    "package.json",
+    "package-lock.json",
+    "src",
+    "migration"
+  ],
+  "required_apis": [
+    "aiplatform.googleapis.com",
+    "cloudresourcemanager.googleapis.com"
+  ],
+  "create_endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/free-9000/locations/us-central1/reasoningEngines",
+  "apply": true
+}
