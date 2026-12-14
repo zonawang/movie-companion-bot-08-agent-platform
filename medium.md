@@ -1,183 +1,74 @@
-# 散場後拍一張電影票根：用 Google ADK 多模態把 LINE 照片變成待確認的觀影草稿
+# 從做出電影 Bot，到把 Agent 搬上平台：我的 DevFest Taipei 演講心得
 
-[上一篇](https://github.com/zonawang/movie-companion-bot-06-flex-message/blob/main/medium.md)，我用 Google ADK 搭配 LINE Flex Message，把原本一長串的影城場次整理成可以左右滑動、點看介紹與換批瀏覽的電影卡片，同時也補齊了松菸誠品與大巨蛋秀泰等影城的場次來源備援。
+講完 DevFest Taipei，我腦中第一個念頭是：「期末報告終於交了！」🤣
 
-挑選電影與查場次的畫面變好讀之後，我回頭注意到散場後的另一個使用情境。
+這兩個月陸續準備了三場技術分享，下班和假日大多拿來做實驗、改投影片、練習怎麼講。真的站上台，看到能坐 200 人的教室坐了將近九成，講完還有不少人留下來交流，才有空好好感受一下，原來自己準備了這麼久的東西，終於可以拿出來跟大家一起聊了。
 
-剛從電影院走出來、手裡還拿著紙本票根或手機購票截圖的時候，其實就是最想把這場電影收進票匣的瞬間。
+這次我分享的是 **LINE Bot 進化論：從 GenAI 到 Agent Platform**。回頭看，前一次我帶著已經做好的咖啡 Bot 認識 Google ADK，後來用 ADK 從零做了一個自己真的會用的電影 Bot。到了 DevFest Taipei，我想接著講電影 Bot 做好以後的事。
 
-但在這個瞬間，如果要打開鍵盤、一個字一個字輸入片名、把日期換算成 `YYYY-MM-DD`、再打上完整的影院名稱，很多人走進捷運站之前就懶得記了。
+![DevFest Taipei 演講封面：LINE Bot 進化論，從 GenAI 到 Agent Platform](https://raw.githubusercontent.com/zonawang/movie-companion-bot-08-agent-platform/main/docs/images/devfest-taipei/01-talk-cover.png)
 
-這篇記錄 Bot 07 完成的部分：**沿用同一個 Google ADK 架構，接住 LINE 傳來的電影票根照片，透過多模態輸入辨識片名、觀影日期與影院，自動呼叫既有的 `prepare_ticket` 工具建立待確認草稿，並支援接著用文字補上同伴與個人心得。**
+*這是我在 DevFest Taipei 的分享「LINE Bot 進化論：從 GenAI 到 Agent Platform」。*
 
-![拍一張電影票根：Google ADK 如何把圖片變成待確認草稿](https://raw.githubusercontent.com/zonawang/movie-companion-bot-07/main/docs/images/01-ticket-photo-adk-flow.png)
+## 伺服器重啟後，Bot 還記得我們聊到哪嗎？
 
----
+想像一下，你剛在 LINE 問完「幫我查《星際效應》」，接著打「那它是哪一年上映的？」對你來說，這兩句明明是連在一起的。但如果伺服器剛好重啟，原本放在程式記憶體裡的對話就會消失。Bot 再收到「那它呢？」，連「它」指的是哪部片都不知道。
 
-## 為什麼不另外接一套傳統 OCR，而是直接交給 Google ADK？
+這是我自己遇過的狀況。已經確認儲存的票根有另外寫進 SQLite，出問題的是**正在聊的那一段**。當時我才意識到，平常在 LINE 上看似很自然的一句追問，其實依賴伺服器上那份隨時可能消失的前文。
 
-一想到「拍票根存紀錄」，最直覺的做法往往是在對話流程外面另外接一套獨立的 OCR 文字辨識服務，讀出文字後直接塞進資料庫。
+![搬遷前的架構圖：ADK Agent 跑在原本的 GCE 服務，對話放在 App Memory](https://raw.githubusercontent.com/zonawang/movie-companion-bot-08-agent-platform/main/docs/images/devfest-taipei/02-before-agent-platform.png)
 
-但實際拿電影票根思考整個流程，就會發現三個問題：
+*搬遷前的架構。下方的 App Memory 就是當初放對話的地方。*
 
-1. **每家戲院的票根排版都不一樣**：有的把年份印在斜線後面，有的同時印了中英文片名、廳別與分級標示，單靠固定座標或正則規則很容易抓錯欄位。
-2. **辨識錯字不能直接寫進正式收藏**：票面反光、折痕或陰影都可能造成辨識誤差；如果沒經過使用者確認就直接寫進 SQLite，私人票匣很快就會出現錯誤紀錄。
-3. **票根照片上只有「客觀事實」，沒有「主觀記憶」**：票根上印著片名、日期與戲院，但不會印你是跟哪位朋友一起看的，也不會印你散場時心裡那句最真實的感想。
+## Agent Platform 在這裡接手了哪些事？
 
-這正是 **Google ADK（Agent Development Kit）** 最能發揮價值的地方。
+**Gemini 是模型，ADK 是我用來寫 Agent 的開發框架，Google 的 Gemini Enterprise Agent Platform 則負責部署、管理和觀察 Agent。** 用電影 Bot 的例子看，我用 ADK 定義它會用哪些工具，再把寫好的 Node.js Agent 打包成容器，部署到平台的 Agent Runtime。
 
-在 Google ADK 的架構裡，我們不需要為了「拍照記票」另外造一條繞過 Agent 的旁門左道。
+我把遷移拆成六步。先釐清 Agent 和原應用各自負責什麼，再部署 Agent、把可以保留的對話交給 Sessions。接著接回 LINE 入口和原有工具，用 Cloud IAM 設定哪個服務帳號可以呼叫 Runtime，最後串起日誌和 Trace，確認一筆請求從哪裡進來、經過了什麼。
 
-我們可以直接把票根圖片轉成多模態輸入（`inlineData`），送進原本就負責管家的 **`LlmAgent`** 與 **`InMemoryRunner`**，讓它去呼叫同一顆 **`prepare_ticket`（`FunctionTool`）**。
+搬完以後，原本的 Compute Engine 服務負責 LINE 收訊息、驗簽和回覆，也負責到 TMDB 查電影，以及用 SQLite 保存票根。我沿用這些原本就跑得動的功能，這樣可以先專心處理 Agent 的執行和對話保存。最大的改變是，**允許保存的對話有自己的保存位置和期限**。下一則訊息進來時，就算換了一個執行程序，Agent 也可以從同一個 Session 拿回前文。
 
-```text
-使用者在 LINE 傳送電影票根照片
-        ↓
-Webhook 驗簽、檢查 5 MB 上限與 JPG/PNG/WebP 檔案魔數
-        ↓
-Google ADK InMemoryRunner 送入 inlineData 圖片與辨識提示
-        ↓
-LlmAgent 讀出片名、日期、影院 → 呼叫 prepare_ticket 工具
-        ↓
-建立 10 分鐘待確認草稿（同伴與心得強制留空）並清除對話記憶體中的大圖
-        ↓
-使用者直接點「確認儲存票根」，或接著打字補上同伴與心得
-```
+![遷移後的電影 Bot 架構圖，呈現 GCE、Agent Runtime、Sessions、Cloud IAM 與觀測的分工](https://raw.githubusercontent.com/zonawang/movie-companion-bot-08-agent-platform/main/docs/images/devfest-taipei/03-after-agent-platform.png)
 
-這樣一來，無論使用者是「打字記票」還是「拍票根記票」，最後都會走進同一套「先建草稿、按鈕確認後才寫入 SQLite」的安全流程。
+*搬遷後，同一個 LINE 聊天室照常使用。圖上 GCE 的 Tools 指的是查片等仍由原服務執行的工具實作。*
 
----
+## 有一筆查片花了 15 秒，時間都去哪了？
 
-## 把票根照片放進 Google ADK，清楚切開每個欄位的責任
+準備演講時，我特別想放一筆真的慢的查片紀錄。遇到這種狀況，我會先開 Dashboard，看哪段時間的請求比較慢或出錯，再把範圍縮小到單筆 Trace，看看這次到底走了哪些步驟。
 
-為了讓 Google ADK 讀懂票根、卻又不會把票面雜訊當成個人筆記，我把圖片辨識時每個欄位的處理方式收斂成這張表：
+![電影 Agent 在 Agent Platform 上的實際 Dashboard，顯示請求量、延遲與錯誤率](https://raw.githubusercontent.com/zonawang/movie-companion-bot-08-agent-platform/main/docs/images/devfest-taipei/04-agent-platform-dashboard.png)
 
-| 票根草稿欄位 | 拍照回合（Image Turn）的處理方式 | 為什麼這樣設計 |
-| --- | --- | --- |
-| 電影名稱（`movieTitle`） | 由 Google ADK 從票面清楚可見的文字提取 | 省去手動打字，特別是片名很長的時候 |
-| 觀影日期（`watchedOn`） | 由 Google ADK 轉為 `YYYY-MM-DD`；若缺少年份或日期則不呼叫工具 | 確保日期格式一致，看不清楚時不亂猜今天 |
-| 影院名稱（`cinema`） | 提取票面上的戲院或影城名稱；看不出來則留空 | 自動記下是在哪間戲院看的 |
-| 同伴（`companions`） | **程式強制鎖定為空字串** | 票根上不會印同行朋友，留給後續文字補充 |
-| 個人心得（`note`） | **程式強制鎖定為空字串** | 防止把廳別、座位或票面標語當成私人心得 |
+*Dashboard 提供一段時間的整體變化。畫面來自簡報，帳號和資源識別資訊已遮蔽。*
 
-我們拿專案內建的《進擊的鼓手》測試票根來實際跑一次：
+12 月 5 日有一筆成功的查片，整個 Runtime 花了 **15.108 秒**。我原本很容易猜「是不是查電影的 API 很慢？」但攤開那筆 Trace，`search_movies` 只花了 **0.810 秒**。橘框裡長達 **11.648 秒**的那段，是工具已經拿到資料後，第二次呼叫 Gemini，把結果整理成回覆的步驟。Trace 記下了這整段的長度，也讓我知道下一個值得問的問題。
 
-![內建測試票根樣本：進擊的鼓手](https://raw.githubusercontent.com/zonawang/movie-companion-bot-07/main/assets/sample-ticket.png)
+> 如果片名已經對上了，為什麼還要等模型把同一份資料再寫一遍？
 
-當這張圖片透過 `InMemoryRunner.runAsync` 送進 Google ADK 後，`LlmAgent` 會直接讀出：
+![12 月 5 日成功查片的 Trace，標出耗時 11.648 秒的第二次模型呼叫](https://raw.githubusercontent.com/zonawang/movie-companion-bot-08-agent-platform/main/docs/images/devfest-taipei/05-search-movies-trace.png)
 
-- **電影**：`進擊的鼓手`
-- **日期**：`2026-10-31`
-- **影院**：`松菸誠品電影院`
+*這是演講用的實際 Trace。第二次模型呼叫負責整理回覆，圖上量到的是整段耗時。*
 
-接著自動觸發 `prepare_ticket`，在 LINE 聊天室回傳待確認草稿與「確認儲存票根／取消」按鈕。
+於是我挑了一條很單純的路徑先改：像「幫我查《魔法壞女巫》」這種明確查片，讓 Gemini 理解需求、選工具。工具找到單一符合的結果後，程式就直接把片名、簡介和來源組成 LINE 卡片，少一次模型呼叫。
 
----
+12 月 11 日，我用同一道問題、同一個模型和 Runtime，比較修改前後的結果。兩組各暖機一次，再測七次。各組取排在正中間的那筆，**Runtime 的處理時間從 10.96 秒降到 6.67 秒，少了約 4.3 秒**。前面那筆 15 秒的紀錄，則是讓我看見該改哪裡的起點。
 
-## `FunctionTool` 的邊界：不把票面印刷字當成你的心得，看不清楚也不硬猜
+這也是我很想讓台下帶走的部分。我在平台上看到的是一筆怎麼跑完的請求，真正省下時間的改動，是回到程式裡，重新想一遍哪一步真的需要模型。
 
-做票根圖片辨識時，很容易遇到兩個邊界狀況。
+## 講完以後，最想記下來的是台下的交流
 
-第一個狀況，是電影票根上除了片名、日期和戲院，還印了非常多額外文字。
+這次我花最多時間練習的，是怎麼讓第一次聽到 Agent Platform 的人，也能從一則 LINE 訊息一路跟到架構圖和 Trace。我自己寫程式時，常常急著去看工具怎麼接、Session 怎麼存。準備這場分享，反而逼我一次次回頭問：「這一頁跟大家正在聽的故事有什麼關係？」
 
-例如「A 廳 5 排 12 號」、「全票 NT$300」、「入場存根聯」，或是底下的「本券限當日當場次有效，開演後恕不退換」。
+講完後有人主動來交流，是我很喜歡的時刻。平常身為 DevRel，比較常是我在訪問別人，這次換成自己接受 DevFest 的訪談。沒有事前彩排，就這樣聊完了十分鐘。晚上又在晚宴認識了不同領域的講者。對一個有點 I 的 E 人來說，一天下來很累，也真的很開心。😆
 
-如果只靠提示詞叮囑模型，模型偶爾還是會「太熱心」，把廳別、座位號碼或票面警語塞進 `note`（個人心得）欄位裡。
+特別謝謝 Evan Lin 給我的建議，還特地到現場陪我做最後衝刺。也謝謝每一位來聽、願意在散場後多留一下聊聊的人。我很喜歡透過分享逼自己學習，因為每次講完，總會帶著一些原本沒想過的問題回家。
 
-為了守住私人收藏的乾淨度，我們直接在 **Google ADK 的 `prepare_ticket` 工具層**加上硬性規則：
+如果你手上也有一個做好的 Agent，可以先挑一個自己常用的任務試試。把它部署上去，用有權限的服務帳號送出一筆查詢，再回到平台找出同一次執行的紀錄。等你能沿著一筆結果，說清楚它從哪裡來、在哪裡慢下來，你就開始知道怎麼照顧這個 Agent 了。
 
-> **只要當輪輸入是票根圖片，程式就會強制把 `companions`（同伴）與 `note`（個人心得）重設為空字串。**
+> 做出 Agent 是起點，接住使用者才是上線。
 
-也就是說，圖片回合唯一允許模型填入的，只有票面上看得見的客觀資訊（片名、日期、影院）。就算票面上印了再多標語或座位資訊，也絕對不可能溜進你的私人心得欄位。
+## 專案與延伸閱讀
 
-第二個狀況，是如果使用者拍到的票根切掉了下半部的日期，或是反光看不清楚怎麼辦？
-
-我們另外準備了一張裁切掉日期區塊的對照票根（`assets/sample-ticket-missing-date.png`）做測試。
-
-當圖片上看不到完整的西元觀影日期時，Google ADK 的 `LlmAgent` **不會硬猜今天日期，也不會呼叫 `prepare_ticket`**，而是老實回覆使用者：
-
-> 「這張圖片上可以看到片名是《進擊的鼓手》、影院是松菸誠品電影院，但缺少完整的觀影日期。請補充觀影日期（例如 `YYYY-MM-DD`），我再幫你建立票根草稿！」
-
----
-
-## 第一輪拍票根、第二輪打字補心得：`InMemoryRunner` 的兩輪協作
-
-在 LINE 真機上測試時，我自己最喜歡的是「先拍照、再補一句話」的兩輪互動。
-
-當你第一輪傳送票根照片，Google ADK 幫你建好包含片名、日期、影院的草稿後，如果你這時候想把同伴跟剛看完的感想一起記下來，你完全不需要重頭再打一次片名跟日期。
-
-你只要接著在 LINE 聊天室打一句話：
-
-> **我是跟小安一起看的，心得是最後一段鼓聲太震撼了**
-
-因為 **Google ADK 的 `InMemoryRunner`** 保存了這段對話的工具呼叫脈絡，`LlmAgent` 馬上就知道這句話是在補充剛剛那張《進擊的鼓手》票根。
-
-它會自動沿用第一輪辨識出的片名 `進擊的鼓手`、日期 `2026-10-31` 與影院 `松菸誠品電影院`，並把同伴更新為 `小安`、把心得更新為 `最後一段鼓聲太震撼了`，再次呼叫 `prepare_ticket` 換發一張完整的待確認草稿。
-
-而且在這個第二輪文字回合中，我們原有的「心得必須是使用者原話子字串」程式校驗依然完全生效——模型連一個標點符號都不能幫你改寫。
-
-![第一輪拍票根、第二輪補心得：InMemoryRunner 的兩輪協作](https://raw.githubusercontent.com/zonawang/movie-companion-bot-07/main/docs/images/02-ticket-photo-two-turns.png)
-
----
-
-## 讀完就清掉記憶體裡的大圖：讓多輪對話保持輕快
-
-把圖片送進 `InMemoryRunner` 還有一個實務細節要處理。
-
-使用者隨手拍的票根照片，動輒就是 1 到 3 MB 的圖檔。如果這串 Base64 圖片資料一直留在 `InMemoryRunner` 的對話歷史事件（Session Events）裡，那使用者後面每聊一句話，就等於要把這張大圖重新上傳給模型一次，既拖慢速度又佔記憶體。
-
-因此，我們在 [`src/ticket-photo.mjs`](https://github.com/zonawang/movie-companion-bot-07/blob/main/src/ticket-photo.mjs) 裡實作了 `scrubSessionImages`：
-
-- 當圖片回合的 `runner.runAsync` 一結束，程式會立刻巡檢當前 Session 的歷史事件，把 `inlineData` 原始圖片位元組替換成一句輕量的文字標記。
-- 同時保留 `prepare_ticket` 的工具呼叫結果，讓下一輪文字追問依然看得到剛剛辨識出的片名、日期與影院。
-- 原始票根圖片既不寫入硬碟、也不寫進 SQLite，讀完即釋放。
-
----
-
-## 這次驗證到哪裡
-
-完成票根拍照辨識並合併大巨蛋秀泰場次恢復後，全專案自動測試來到 **133 項，全部通過**。
-
-除了單元測試與內建的 `npm run smoke:ticket-photo:adk` 真實模型冒煙測試外，我們也將 Bot 07 部署上 Google Compute Engine 正式機，直接在手機 LINE 的 **Zona Movie（`@796qcwyz`）** 聊天室完成真人實測：
-
-```text
-Oct 31 10:17:45 movie-bot-03: Sending out request, model: gemini-3.5-flash-lite
-Oct 31 10:17:47 movie-bot-03: [ADK tool] prepare_ticket
-Oct 31 10:18:32 movie-bot-03: Sending out request, model: gemini-3.5-flash-lite
-Oct 31 10:18:33 movie-bot-03: [ADK tool] prepare_ticket
-```
-
-從雲端日誌可以清楚看到：第一輪傳送票根照片約 2 秒即觸發 `prepare_ticket` 回傳草稿；接著用文字補上同伴與心得，約 1 秒即完成第二次 `prepare_ticket` 草稿更新。
-
-| 驗證項目 | 這次確認的內容 |
-| --- | --- |
-| LINE 圖片下載與格式防護 | 僅讀取 LINE 託管圖片（拒絕外部網址）、限制 5 MB 上限、以檔案魔數驗證 JPG / PNG / WebP |
-| Google ADK 多模態辨識 | 真實 Gemini + `InMemoryRunner` 從票根照片讀出片名、`YYYY-MM-DD` 日期與影院並呼叫 `prepare_ticket` |
-| 印刷字污染防護 | 圖片回合強制將 `companions` 與 `note` 設為空字串，廳別、座位與票面警語不會混入私人心得 |
-| 殘缺票根防呆 | 傳送裁切掉日期的票根圖片時，不呼叫 `prepare_ticket`，主動詢問缺少的觀影日期 |
-| 兩輪協作與逐字心得 | 第一輪傳圖、第二輪打字補同伴與心得可無縫更新草稿，且保留逐字心得比對與舊草稿自動取消 |
-| 記憶體圖片清理 | 當輪結束後 Session 內 `inlineData` 數量歸零，不落地儲存原始票根照片 |
-| 原有功能與場次恢復 | Flex Message 電影卡片、Rich Menu、Published MINI App 票匣與大巨蛋秀泰場次恢復全數相容通過 |
-
----
-
-## 小結：讓 Google ADK 成為多模態輸入與資料庫之間的守門人
-
-回頭看這七個階段的演進，從最基礎的文字對話、全台影城時刻表、Google Maps 附近戲院、LIFF 私人票匣、Rich Menu、Flex Message 電影卡片，到現在支援**拍票根直接建草稿**，我們其實從頭到尾都圍繞著同一個核心原則：
-
-> **把「理解圖片與自然語言的彈性」交給 Google ADK 的 `LlmAgent`，把「資料正確性與寫入邊界」交給 `FunctionTool` 與 SQLite 確認機制。**
-
-當你散場走出戲院，隨手拍下票根、補上一句跟誰看與當下的感動、再按下「確認儲存票根」，一張乾淨、真實、不會被 AI 亂改半個字的觀影記憶，就安安靜靜地收進你的私人票匣裡了。
-
----
-
-## 完整程式碼與參考資料
-
-- [這次的電影夥伴專案：movie-companion-bot-07](https://github.com/zonawang/movie-companion-bot-07)
-- [上一篇｜從一長串場次，到一張張電影卡片：用 Google ADK 與 LINE Flex Message，讓電影夥伴更好讀](https://github.com/zonawang/movie-companion-bot-06-flex-message/blob/main/medium.md)
-- [Zona Movie LINE 入口](https://line.me/R/ti/p/@796qcwyz)
-- [正式票匣（LINE MINI App）](https://miniapp.line.me/2012222034-AVyO2nk3)
-- [票根圖片驗證與記憶體清理：`src/ticket-photo.mjs`](https://github.com/zonawang/movie-companion-bot-07/blob/main/src/ticket-photo.mjs)
-- [Google ADK 多模態與工具護欄：`src/agent.mjs`](https://github.com/zonawang/movie-companion-bot-07/blob/main/src/agent.mjs)
-- [票根拍照辨識技術說明：`docs/ticket-photo.md`](https://github.com/zonawang/movie-companion-bot-07/blob/main/docs/ticket-photo.md)
-- [大巨蛋場次恢復說明：`docs/dome-recovery.md`](https://github.com/zonawang/movie-companion-bot-07/blob/main/docs/dome-recovery.md)
+- [電影夥伴 Bot 08｜原始碼與遷移實作](https://github.com/zonawang/movie-companion-bot-08-agent-platform)
+- [從咖啡 Bot 到電影夥伴：用 Google ADK 做出第一個查電影功能](https://medium.com/@zonawang/dd48e5f89979)
+- [Google 官方文件｜將 Agent 部署到 Agent Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/deploy-an-agent)
+- 現場花絮與短版心得：[LinkedIn](https://lnkd.in/p/g5m_uBTE) · [Instagram](https://www.instagram.com/p/Dg6ARfJklhM/)
